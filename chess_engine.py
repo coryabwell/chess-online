@@ -130,7 +130,7 @@ class Position:
                         nf = f + df
                         if 0 <= nf < 8:
                             t = nr * 8 + nf
-                            if b[t] != "." and color_of(b[t]) == them:
+                            if b[t] != "." and color_of(b[t]) == them and b[t] not in "Kk":
                                 self._add_pawn(out, sq, t, nr == last_r)
                             elif t == self.ep:
                                 out.append(Move(sq, t, flag="ep"))
@@ -139,7 +139,7 @@ class Position:
                     nf, nr = f + df, r + dr
                     if 0 <= nf < 8 and 0 <= nr < 8:
                         t = nr * 8 + nf
-                        if b[t] == "." or color_of(b[t]) == them:
+                        if b[t] == "." or (color_of(b[t]) == them and b[t] not in "Kk"):
                             out.append(Move(sq, t))
                 if kind == "K":
                     self._castles(out, sq, me, them)
@@ -152,7 +152,7 @@ class Position:
                         if b[t] == ".":
                             out.append(Move(sq, t))
                         else:
-                            if color_of(b[t]) == them:
+                            if color_of(b[t]) == them and b[t] not in "Kk":
                                 out.append(Move(sq, t))
                             break
                         nf += df

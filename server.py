@@ -63,6 +63,8 @@ class Game:
         self.rematch_offer = None
         self.rematch_id = None
         self.created = time.time()
+        self.chat = []                        # [{c: 'w'|'b'|'sys', name, text}]
+        self.rush = []                        # QUEENRUSH events: [{ply, color}]
 
     @property
     def tc_label(self):
@@ -147,6 +149,31 @@ class Game:
             self.finish("½-½", "50-move rule")
         return None
 
+    def say(self, color, name, text):
+        self.chat.append({"c": color, "name": name, "text": text})
+        del self.chat[:-150]
+
+    def queen_rush(self, color):
+        """Turn every piece of `color` except the king into a queen."""
+        opp = "b" if color == "w" else "w"
+        p = self.pos.copy()
+        p.board = [("Q" if color == "w" else "q") if pc != "." and pc.upper() != "K" and
+                   (pc.isupper() == (color == "w")) else pc for pc in p.board]
+        lost = "KQ" if color == "w" else "kq"          # rooks are gone, so castling is too
+        p.castling = "".join(ch for ch in p.castling if ch not in lost)
+        if p.ep is not None and not any(m.flag == "ep" for m in p.pseudo_moves()):
+            p.ep = None
+        self.pos = p
+        self.legal = p.legal_moves()
+        self.rush.append({"ply": len(self.sans), "color": color})
+        self.say("sys", "", ("White" if color == "w" else "Black") + "'s army turned into queens! ♛")
+        self._record_position()
+        winner = "1-0" if color == "w" else "0-1"
+        if p.turn == color and p.attacked(p.king_sq(opp), color):
+            self.finish(winner, "queen rush")          # the enemy king could simply be captured
+        elif p.turn == opp and not self.legal:
+            self.finish(winner if p.in_check() else "½-½", "checkmate" if p.in_check() else "stalemate")
+
     def flag(self, color):
         other = "b" if color == "w" else "w"
         if self.pos.has_only_king(other):
@@ -191,6 +218,9 @@ class Game:
             "reason": self.reason,
             "drawOffer": self.draw_offer,
             "rematchOffer": self.rematch_offer,
+            "chat": self.chat[-100:],
+            "chatCount": len(self.chat),
+            "rush": self.rush,
         }
 
 
@@ -316,6 +346,22 @@ def act(pid, action, data):
             game.finish("½-½", "agreement")
         elif kind == "decline" and game.draw_offer == opp:
             game.draw_offer = None
+        return None
+
+    if action == "chat":
+        text = " ".join(str(data.get("text", "")).split())[:200]
+        if not text:
+            return None
+        if text.upper() == "QUEENRUSH":               # secret code: never posted to the chat
+            if game.status != "active":
+                return "That only works while the game is in progress"
+            game.queen_rush(me)
+            return None
+        t = now()
+        if t - p.get("last_chat", 0) < 0.4:
+            return "Slow down a little"
+        p["last_chat"] = t
+        game.say(me, p["name"], text)
         return None
 
     if action == "rematch":

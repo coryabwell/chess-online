@@ -126,7 +126,7 @@
             const nf = f + df;
             if (nf < 0 || nf > 7) continue;
             const t = nr * 8 + nf;
-            if (b[t] !== "." && colorOf(b[t]) === them) addPawn(sq, t, nr === lastR);
+            if (b[t] !== "." && colorOf(b[t]) === them && !"Kk".includes(b[t])) addPawn(sq, t, nr === lastR);
             else if (t === this.ep) out.push({ from: sq, to: t, flag: "ep" });
           }
         } else if (kind === "N" || kind === "K") {
@@ -134,7 +134,7 @@
             const nf = f + df, nr = r + dr;
             if (!onBoard(nf, nr)) continue;
             const t = nr * 8 + nf;
-            if (b[t] === "." || colorOf(b[t]) === them) out.push({ from: sq, to: t });
+            if (b[t] === "." || (colorOf(b[t]) === them && !"Kk".includes(b[t]))) out.push({ from: sq, to: t });
           }
           if (kind === "K") this._castles(out, sq, me, them);
         } else {
@@ -144,7 +144,7 @@
             while (onBoard(nf, nr)) {
               const t = nr * 8 + nf;
               if (b[t] === ".") out.push({ from: sq, to: t });
-              else { if (colorOf(b[t]) === them) out.push({ from: sq, to: t }); break; }
+              else { if (colorOf(b[t]) === them && !"Kk".includes(b[t])) out.push({ from: sq, to: t }); break; }
               nf += df; nr += dr;
             }
           }
@@ -278,6 +278,15 @@
       const k = nxt.repetitionKey();
       this.reps.set(k, (this.reps.get(k) || 0) + 1);
       return rec;
+    }
+    // QUEENRUSH: every piece of `color` except the king becomes a queen (replayed in Review)
+    applyQueenRush(color) {
+      const p = this.pos.copy(), q = color === "w" ? "Q" : "q";
+      p.board = p.board.map(pc => (pc !== "." && pc.toUpperCase() !== "K" && colorOf(pc) === color ? q : pc));
+      p.castling = p.castling.replace(color === "w" ? /[KQ]/g : /[kq]/g, "");
+      if (p.ep != null && !p.pseudoMoves().some(m => m.flag === "ep")) p.ep = null;
+      this.positions[this.positions.length - 1] = p;
+      (this.rushPlies = this.rushPlies || new Set()).add(this.moves.length);
     }
     undo() {
       if (!this.moves.length) return;

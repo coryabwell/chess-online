@@ -63,6 +63,8 @@
   const cache = new Map();   // fenKey -> {score, best, pv, depth}
 
   function terminalEval(pos) {
+    const them = pos.turn === "w" ? "b" : "w";
+    if (pos.kingSq(them) >= 0 && pos.inCheck(them)) return { score: { mate: 0, winner: pos.turn }, best: null, pv: [], depth: 99 };
     if (pos.legalMoves().length === 0)
       return pos.inCheck() ? { score: { mate: 0, winner: pos.turn === "w" ? "b" : "w" }, best: null, pv: [], depth: 99 }
                            : { score: { cp: 0 }, best: null, pv: [], depth: 99, draw: true };
@@ -117,7 +119,13 @@
     mistake: { sym: "?", color: "#ffa459", label: "a mistake", art: "" },
     blunder: { sym: "??", color: "#fa412d", label: "a blunder", art: "" },
   };
+  CLS.rush = { sym: "♛", color: "#a46bd1", label: "followed by QUEEN RUSH" };
   const BAD = new Set(["inaccuracy", "mistake", "blunder"]);
+  const RUSH_RESULT = (g, i) => {
+    const mover = g.positions[i].turn;
+    return { cls: "rush", loss: 0, san: g.moves[i].san, mover, bestUci: null, bestSan: null,
+             reasons: ["After this move someone typed QUEENRUSH and an army turned into queens ♛ — so this move isn't graded."] };
+  };
 
   function whose(color) {
     if (!rec) return color === "w" ? "White's" : "Black's";
@@ -248,11 +256,14 @@
     engines();
     bg.newGame(); live.cancelAll();
     game = new Game();
+    const rushAt = ply => (r.rush || []).filter(q => q.ply === ply).forEach(q => game.applyQueenRush(q.color));
     for (const san of r.moves) {
+      rushAt(game.moves.length);
       const m = game.pos.moveFromSan(san);
       if (!m) break;
       game.play(m);
     }
+    rushAt(game.moves.length);
     analysis = new Array(game.positions.length).fill(null);
     results = new Array(game.moves.length).fill(null);
     variation = null; showBest = false;
@@ -281,7 +292,8 @@
       if (id !== runId) return;
       if (!r) { if (bg.failed) break; i--; continue; }   // got cancelled by a reload; retry
       analysis[i] = r;
-      if (i > 0 && analysis[i - 1]) results[i - 1] = explain(game.positions[i - 1], game.moves[i - 1], analysis[i - 1], r);
+      if (i > 0 && game.rushPlies?.has(i)) results[i - 1] = RUSH_RESULT(game, i - 1);
+      else if (i > 0 && analysis[i - 1]) results[i - 1] = explain(game.positions[i - 1], game.moves[i - 1], analysis[i - 1], r);
       done++;
       setProg();
       if (i === ply || i === ply - 1 || i === n - 1 || i % 4 === 0) render(false, true);
@@ -484,7 +496,7 @@
 
   function accuracies() {
     const acc = { w: [], b: [] };
-    results.forEach(r => { if (r && r.cls !== "forced") acc[r.mover].push(accuracyOf(r.loss)); });
+    results.forEach(r => { if (r && r.cls !== "forced" && r.cls !== "rush") acc[r.mover].push(accuracyOf(r.loss)); });
     const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
     const done = results.every(Boolean);
     return { w: done ? avg(acc.w) : null, b: done ? avg(acc.b) : null };

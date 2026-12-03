@@ -58,7 +58,7 @@ const REASONS = {
   checkmate: "by checkmate", stalemate: "by stalemate", "insufficient material": "by insufficient material",
   "threefold repetition": "by threefold repetition", "50-move rule": "by the 50-move rule",
   timeout: "on time", "timeout vs insufficient material": "timeout vs insufficient material",
-  resignation: "by resignation", agreement: "by agreement", "aborted (no first move)": "no first move was played",
+  resignation: "by resignation", agreement: "by agreement", "queen rush": "by Queen Rush ♛", "aborted (no first move)": "no first move was played",
 };
 
 /* ---------------- tabs ---------------- */
@@ -305,6 +305,7 @@ function renderGame(prev) {
   else st.textContent = g.result === "—" ? "Aborted" : g.result;
 
   renderMoveList($("moves"), g.moves);
+  renderChat(g);
 
   const active = g.status === "active";
   $("actions-active").hidden = !active;
@@ -387,15 +388,39 @@ function renderMoveList(el, moves, { current = moves.length - 1, onClick, marks 
   else if (atBottom) el.scrollTop = el.scrollHeight;
 }
 
+let chatShown = { id: null, n: 0 };
+function renderChat(g) {
+  if (chatShown.id === g.id && chatShown.n === g.chatCount) return;
+  const fresh = chatShown.id === g.id ? g.chatCount - chatShown.n : 0;
+  chatShown = { id: g.id, n: g.chatCount };
+  const log = $("chat-log");
+  if (!g.chat.length) { log.innerHTML = `<div class="chat-empty">Say hi to your opponent 👋</div>`; return; }
+  log.innerHTML = g.chat.map((m, i) => {
+    const isNew = i >= g.chat.length - fresh ? " new" : "";
+    if (m.c === "sys") return `<div class="chat-sys${isNew}">${esc(m.text)}</div>`;
+    return `<div class="chat-msg${m.c === g.you ? " me" : ""}${isNew}"><span class="who">${esc(m.name)}</span>${esc(m.text)}</div>`;
+  }).join("");
+  log.scrollTop = log.scrollHeight;
+  if (fresh && g.chat.at(-1).c === "sys" && g.status === "active") Sound.play("start");
+}
+$("chat-form").onsubmit = async e => {
+  e.preventDefault();
+  const input = $("chat-input"), text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  const r = await api("chat", { text });
+  if (!r.ok && r.error) input.value = text.toUpperCase() === "QUEENRUSH" ? "" : text;   // keep the message if it failed
+};
+
 function saveOnlineGame(g) {
   if (g.result === "—" || !g.moves.length) return;
   Saved.add({ id: "online-" + g.id, white: g.white.name, black: g.black.name, result: g.result, reason: g.reason,
-              moves: g.moves, date: Date.now(), you: g.you, tc: g.tc });
+              moves: g.moves, rush: g.rush, date: Date.now(), you: g.you, tc: g.tc });
 }
 function openOnlineReview() {
   const g = state.data.game;
   App.openReview({ id: "online-" + g.id, white: g.white.name, black: g.black.name, result: g.result, reason: g.reason,
-                   moves: g.moves, date: Date.now(), you: g.you, tc: g.tc });
+                   moves: g.moves, rush: g.rush, date: Date.now(), you: g.you, tc: g.tc });
 }
 function rematch() {
   const g = state.data.game;

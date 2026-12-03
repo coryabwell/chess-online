@@ -8,14 +8,14 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand"><img src="/pieces/wN.svg" alt=""> Chess Online</div>
+<header class="sidenav">
+  <div class="brand"><img src="/pieces/wN.svg" alt=""><span>Chess Online</span></div>
   <nav class="tabs" id="tabs">
-    <button data-tab="play" class="on">Play<span class="live-pip" id="live-pip" hidden></span></button>
-    <button data-tab="solo">Solo</button>
-    <button data-tab="review">Review</button>
+    <button data-tab="play" class="on"><span class="ti">♟</span><span>Play</span><span class="live-pip" id="live-pip" hidden></span></button>
+    <button data-tab="solo"><span class="ti">♞</span><span>Solo</span></button>
+    <button data-tab="review"><span class="ti">★</span><span>Review</span></button>
   </nav>
-  <div class="who"><span class="online-dot"></span><span id="online-count">0</span> online · <span id="me-name"></span></div>
+  <div class="who"><div><span class="online-dot"></span><span id="online-count">0</span> online</div><div class="me" id="me-name"></div></div>
 </header>
 
 <!-- ============ LOBBY ============ -->
@@ -79,6 +79,13 @@
   <aside class="side">
     <div class="side-head"><span id="game-tc"></span><span id="game-status"></span></div>
     <div class="moves" id="moves"></div>
+    <div class="chat">
+      <div class="chat-log" id="chat-log"><div class="chat-empty">Say hi to your opponent 👋</div></div>
+      <form class="chat-form" id="chat-form" autocomplete="off">
+        <input id="chat-input" maxlength="200" placeholder="Send a message…">
+        <button class="btn" aria-label="Send">➤</button>
+      </form>
+    </div>
     <div class="notice" id="notice" hidden></div>
     <div class="actions" id="actions-active">
       <button class="btn" id="draw-btn">½ Offer draw</button>

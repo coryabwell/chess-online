@@ -54,6 +54,7 @@
       if (s.board !== undefined && s.board !== prevBoard) { this.closePromo(); if (!this.drag) this.selected = null; }
       this.render();
       if (animate && prevBoard !== this.state.board && prevOrient === this.state.orientation) this._animate(prevBoard, this.state.board);
+      if (prevBoard !== this.state.board && prevOrient === this.state.orientation) this._morph(prevBoard, this.state.board);
     }
     setArrows(arrows) { this.arrows = arrows || []; this._drawArrows(); }
     setBadge(badge) { this.badge = badge; this.render(); }   // {sq, text, color}
@@ -126,6 +127,18 @@
         html += `<line class="arrow-line" x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${a.color || "rgba(255,170,0,.85)"}" stroke-width="0.18" stroke-linecap="round" marker-end="url(#ah${i}_${this._uid})"/>`;
       });
       this.svg.innerHTML = html;
+    }
+
+    // a piece that changed type on the same square (QUEENRUSH) gets a little flash + pop
+    _morph(before, after) {
+      for (let i = 0; i < 64; i++) {
+        const a = before[i], b2 = after[i];
+        if (a === "." || b2 === "." || a === b2 || (a === a.toUpperCase()) !== (b2 === b2.toUpperCase())) continue;
+        const pc = this.squares[this.displayIdx(toName(i))].firstChild;
+        pc.classList.remove("morph"); void pc.offsetWidth; pc.classList.add("morph");
+        pc.style.animationDelay = (Math.random() * 180).toFixed(0) + "ms";
+        setTimeout(() => pc.classList.remove("morph"), 900);
+      }
     }
 
     // slide pieces from where they were to where they are now
