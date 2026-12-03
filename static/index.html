@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess Online</title>
+<link rel="icon" href="/pieces/wN.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img src="/pieces/wN.svg" alt=""> Chess Online</div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="play" class="on">Play<span class="live-pip" id="live-pip" hidden></span></button>
+    <button data-tab="solo">Solo</button>
+    <button data-tab="review">Review</button>
+  </nav>
+  <div class="who"><span class="online-dot"></span><span id="online-count">0</span> online · <span id="me-name"></span></div>
+</header>
+
+<!-- ============ LOBBY ============ -->
+<main id="lobby" class="lobby view" hidden>
+  <section class="card">
+    <h2>Your name</h2>
+    <form id="name-form" class="name-row">
+      <input id="name-input" maxlength="20" placeholder="Choose a username" autocomplete="off">
+      <button class="btn">Save</button>
+    </form>
+    <p class="hint" id="name-saved" hidden>Saved ✓</p>
+
+    <h2>Create a game</h2>
+    <div class="tc-group"><div class="tc-label">Bullet</div><div class="tc-grid" data-cat="bullet"></div></div>
+    <div class="tc-group"><div class="tc-label">Blitz</div><div class="tc-grid" data-cat="blitz"></div></div>
+    <div class="tc-group"><div class="tc-label">Rapid</div><div class="tc-grid" data-cat="rapid"></div></div>
+    <div class="tc-group"><div class="tc-label">Classical</div><div class="tc-grid" data-cat="classical"></div></div>
+    <details class="custom">
+      <summary>Custom time</summary>
+      <div class="custom-row">
+        <label>Minutes <input id="custom-base" type="number" min="0.5" max="180" step="0.5" value="7"></label>
+        <label>Increment (s) <input id="custom-inc" type="number" min="0" max="60" value="2"></label>
+        <button class="btn" id="custom-pick" type="button">Use</button>
+      </div>
+    </details>
+
+    <div class="color-row">
+      <span>Play as</span>
+      <div class="seg" id="color-seg">
+        <button data-color="w" title="White"><img src="/pieces/wK.svg" alt="White"></button>
+        <button data-color="random" class="on" title="Random">?</button>
+        <button data-color="b" title="Black"><img src="/pieces/bK.svg" alt="Black"></button>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-big" id="create-btn">Create game · <span id="create-tc">10+0</span></button>
+    <p class="error" id="lobby-error"></p>
+  </section>
+
+  <section class="card games">
+    <h2>Open games</h2>
+    <div id="open-games" class="list"></div>
+    <h2 class="mt">Games in progress</h2>
+    <div id="live-games" class="list"></div>
+  </section>
+</main>
+
+<!-- ============ ONLINE GAME ============ -->
+<main id="game" class="game view" hidden>
+  <div class="board-col">
+    <div class="player-bar" id="bar-top">
+      <div class="pname"><span class="status-dot"></span><span class="nm"></span></div>
+      <div class="clock">0:00</div>
+    </div>
+    <div id="online-board"></div>
+    <div class="player-bar" id="bar-bottom">
+      <div class="pname"><span class="status-dot"></span><span class="nm"></span></div>
+      <div class="clock">0:00</div>
+    </div>
+  </div>
+
+  <aside class="side">
+    <div class="side-head"><span id="game-tc"></span><span id="game-status"></span></div>
+    <div class="moves" id="moves"></div>
+    <div class="notice" id="notice" hidden></div>
+    <div class="actions" id="actions-active">
+      <button class="btn" id="draw-btn">½ Offer draw</button>
+      <button class="btn" id="resign-btn">⚑ Resign</button>
+    </div>
+    <div class="actions" id="actions-over" hidden>
+      <button class="btn btn-primary" id="review-btn2">★ Review</button>
+      <button class="btn" id="rematch-btn2">Rematch</button>
+      <button class="btn" id="lobby-btn2">Lobby</button>
+    </div>
+  </aside>
+</main>
+
+<!-- ============ SOLO ============ -->
+<main id="solo" class="game view" hidden>
+  <div class="board-col">
+    <div class="player-bar"><div class="pname"><img class="pico" id="solo-top-ico" src="/pieces/bK.svg" alt=""><span id="solo-top-name">Black</span></div><div class="turn-tag" id="solo-top-tag"></div></div>
+    <div id="solo-board"></div>
+    <div class="player-bar"><div class="pname"><img class="pico" id="solo-bot-ico" src="/pieces/wK.svg" alt=""><span id="solo-bot-name">White</span></div><div class="turn-tag" id="solo-bot-tag"></div></div>
+  </div>
+  <aside class="side">
+    <div class="side-head"><span>Solo · both sides</span><span id="solo-status"></span></div>
+    <div class="moves" id="solo-moves"></div>
+    <label class="toggle"><input type="checkbox" id="solo-autoflip"> Auto-flip board after each move</label>
+    <div class="actions wrap">
+      <button class="btn" id="solo-undo">↶ Undo</button>
+      <button class="btn" id="solo-flip">⇅ Flip</button>
+      <button class="btn" id="solo-new">＋ New game</button>
+      <button class="btn btn-primary" id="solo-review">★ Review</button>
+    </div>
+  </aside>
+</main>
+
+<!-- ============ REVIEW ============ -->
+<main id="review" class="game view" hidden>
+  <div class="review-pick card" id="review-pick">
+    <h2>Review a game</h2>
+    <p class="muted">Finished games are saved here automatically. Pick one, or paste a PGN / move list.</p>
+    <div id="saved-games" class="list"></div>
+    <h2 class="mt">Paste PGN or moves</h2>
+    <textarea id="pgn-input" rows="5" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 …"></textarea>
+    <div class="actions" style="padding:10px 0 0"><button class="btn btn-primary" id="pgn-load">Analyse</button></div>
+    <p class="error" id="pgn-error"></p>
+  </div>
+
+  <div class="review-main" id="review-main" hidden>
+    <div class="eval-bar" id="eval-bar"><div class="eval-fill" id="eval-fill"></div><span class="eval-txt" id="eval-txt">0.0</span></div>
+    <div class="board-col">
+      <div class="player-bar"><div class="pname"><img class="pico" id="rv-top-ico" alt=""><span id="rv-top-name"></span></div><div class="acc" id="rv-top-acc"></div></div>
+      <div id="review-board"></div>
+      <div class="player-bar"><div class="pname"><img class="pico" id="rv-bot-ico" alt=""><span id="rv-bot-name"></span></div><div class="acc" id="rv-bot-acc"></div></div>
+    </div>
+    <aside class="side review-side">
+      <div class="side-head"><span id="rv-title">Game review</span><button class="linkbtn" id="rv-other">Other games</button></div>
+      <div class="progress" id="rv-progress"><div class="progress-fill" id="rv-progress-fill"></div><span id="rv-progress-txt">Analysing…</span></div>
+      <svg class="graph" id="rv-graph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg>
+      <div class="feedback" id="rv-feedback"></div>
+      <div class="summary" id="rv-summary"></div>
+      <div class="moves" id="rv-moves"></div>
+      <div class="variation" id="rv-var" hidden></div>
+      <div class="nav">
+        <button class="btn" id="rv-first" title="Start (Home)">⏮</button>
+        <button class="btn" id="rv-prev" title="Back (←)">◀</button>
+        <button class="btn" id="rv-next" title="Forward (→)">▶</button>
+        <button class="btn" id="rv-last" title="End (End)">⏭</button>
+        <button class="btn" id="rv-flip" title="Flip board">⇅</button>
+      </div>
+      <div class="actions"><button class="btn btn-primary" id="rv-best">💡 Best move</button></div>
+    </aside>
+  </div>
+</main>
+
+<div class="conn-lost" id="conn-lost" hidden>Reconnecting…</div>
+<script src="/chess.js"></script>
+<script src="/sound.js"></script>
+<script src="/board.js"></script>
+<script src="/app.js"></script>
+<script src="/solo.js"></script>
+<script src="/review.js"></script>
+</body>
+</html>
